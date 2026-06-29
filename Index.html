@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Журнал кузнечных работ — Свободный импорт</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 12px;
+        }
+        .container {
+            max-width: 1350px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            padding: 10px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+        }
+        .search-box:focus {
+            border-color: #3498db;
+        }
+        .btn {
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-add { background-color: #2ecc71; }
+        .btn-add:hover { background-color: #27ae60; }
+        .btn-export { background-color: #34495e; }
+        .btn-export:hover { background-color: #2c3e50; }
+        .btn-import { background-color: #9b59b6; }
+        .btn-import:hover { background-color: #8e44ad; }
+        
+        .btn-edit { background-color: #3498db; padding: 6px 12px; font-size: 13px; border-radius: 4px; }
+        .btn-edit:hover { background-color: #2980b9; }
+        .btn-delete { background-color: #e74c3c; padding: 6px 12px; font-size: 13px; border-radius: 4px; }
+        .btn-delete:hover { background-color: #c0392b; }
+        .btn-save { background-color: #2ecc71; width: 100%; font-size: 16px; padding: 12px; justify-content: center; }
+        .btn-cancel { background-color: #95a5a6; }
+        .btn-extra { background-color: #f39c12; font-size: 13px; padding: 8px 12px; margin-top: 5px; width: 100%; justify-content: center; }
+        .btn-extra:hover { background-color: #d35400; }
+
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        th, td { text-align: left; padding: 10px 8px; border: 1px solid #ddd; font-size: 14px; vertical-align: middle; }
+        th { background-color: #34495e; color: white; font-weight: bold; border-color: #34495e; }
+        tr:hover { background-color: #f9fbfd; }
+        
+        .sub-row {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            min-height: 36px;
+            align-items: center;
+        }
+        .sub-row:last-child {
+            border-bottom: none;
+        }
+        .sub-cell {
+            flex: 1;
+            padding-left: 8px;
+        }
+        .sub-cell.diameter { font-weight: bold; color: #2c3e50; }
+        .sub-cell.temp { font-weight: bold; color: #e67e22; }
+        .sub-cell.holding { color: #555; }
+        .sub-cell.note { font-weight: 500; color: #333; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 10px;
+        }
+        .modal {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 550px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: slideDown 0.2s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 13px; color: #555; }
+        .input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+        .input-icon { position: absolute; left: 10px; font-weight: bold; color: #7f8c8d; font-size: 16px; }
+        .form-control { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; outline: none; }
+        .form-control:focus { border-color: #3498db; }
+        .form-control.has-icon { padding-left: 26px; }
+        
+        .param-block { background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px dashed #cbd5e1; margin-bottom: 10px; position: relative; }
+        .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+        .btn-remove-block { position: absolute; top: -8px; right: -8px; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-weight: bold; font-size: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid #eee; padding-top: 12px; }
+        .no-results { display: none; text-align: center; padding: 20px; color: #7f8c8d; font-weight: bold; }
+        .actions-cell { display: flex; gap: 6px; justify-content: center; }
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📋 Технологические параметры ковки (Полный функционал)</h1>
+    
+    <div class="controls">
+        <input type="text" id="searchInput" class="search-box" placeholder="Поиск по марке, размеру, температуре или примечанию..." autocomplete="off">
+        <button class="btn btn-add" onclick="openAddModal()">➕ Добавить строку</button>
+        <button class="btn btn-export" onclick="exportDatabase()">💾 Скачать базу</button>
+        <button class="btn btn-import" onclick="document.getElementById('fileInput').click()">📂 Загрузить базу</button>
+        
+        <input type="file" id="fileInput" onchange="importDatabase(event)">
+    </div>
+
+    <div class="table-wrapper">
+        <table id="forgeTable">
+            <thead>
+                <tr>
+                    <th style="width: 4%">№</th>
+                    <th style="width: 22%">Марка металла</th>
+                    <th style="width: 22%">Диаметр заготовки</th>
+                    <th style="width: 16%">Температура</th>
+                    <th style="width: 16%">Выдержка</th>
+                    <th style="width: 15%">Примечание</th>
+                    <th style="width: 5%">Действия</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+    </div>
+    
+    <div id="noResults" class="no-results">Совпадений не найдено</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-header" id="modalTitle">Редактирование параметров</div>
+        <input type="hidden" id="editRowIndex">
+        
+        <div class="form-group">
+            <label for="metalBrand">Марка металла</label>
+            <input type="text" id="metalBrand" class="form-control" placeholder="Например: ХН78Т, ЭИ961">
+        </div>
+
+        <div class="form-group">
+            <label>Параметры обработки для каждого размера</label>
+            <div id="paramsContainer"></div>
+            <button type="button" class="btn btn-extra" onclick="addParamBlock('', '', '—', '—')">➕ Добавить диаметр и параметры</button>
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-save" onclick="saveData()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const defaultData = [
+        {"brand": "08Х14Н5М2О (ЭИ712)", "modes": [{"diameter": "90 ➔ 70ок", "temp": "1160 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "08Х15Н5Д2Т-Ш (ЭП410-Ш)", "modes": [{"diameter": "120, 95", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "08Х18Н6АГ10С", "modes": [{"diameter": "150", "temp": "1160 °C", "holding": "10 мин.", "twoEnds": "—"}]},
+        {"brand": "10Х11Н23Т3МР (ЭП33)", "modes": [{"diameter": "140, 90", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "70", "temp": "1120 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "10Х17Н13М2Т", "modes": [{"diameter": "100 ➔ 73(52)", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "10Х18Н9", "modes": [{"diameter": "70, 60", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "12Х13", "modes": [{"diameter": "100", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "65", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "12Х18Н10Т", "modes": [{"diameter": "150", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "80, 52", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "12Х21Н5Т (ЭИ811)", "modes": [{"diameter": "140", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "12Х25Н16Г7АР (ЭИ835)", "modes": [{"diameter": "120", "temp": "1160 °C", "holding": "выд. 20 мин.", "twoEnds": "—"}]},
+        {"brand": "13Х11Н2В2МФ (ЭИ961)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "70", "temp": "1140 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "13Х11Н2В2МФ-Ш (ЭИ961-Ш)", "modes": [{"diameter": "120", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "13Х14Н3В2ФР (ЭИ736)", "modes": [{"diameter": "120", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1150 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "14Х17Н2 (ЭИ268)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "70, 65", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "15Х12Н2МВФ (ЭП517)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115", "temp": "1170 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "15Х16Н2АМ-Ш (ЭП479-Ш)", "modes": [{"diameter": "140", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1150 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "18Х11МНФБ (ЭП291)", "modes": [{"diameter": "140", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1150 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "18Х12ВМБФР (ЭИ993)", "modes": [{"diameter": "140", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1150 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "20Х13", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "20Х23Н18", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "25Х12Н2В2МФ (ЭИ962)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "70", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "27КХ", "modes": [{"diameter": "70", "temp": "1120 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "30Х13", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "36Н", "modes": [{"diameter": "75", "temp": "1120 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "40Х", "modes": [{"diameter": "70, 60, 32", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "43КОФ", "modes": [{"diameter": "—", "temp": "1120-880 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "45", "modes": [{"diameter": "80", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "95Х18", "modes": [{"diameter": "140", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1140 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "БрОФ7-0.2 (Бронза)", "modes": [{"diameter": "100, 88", "temp": "400 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "М2Т", "modes": [{"diameter": "70", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ХН35ВТ", "modes": [{"diameter": "165, 140", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ХН35ВТЮ (ЭИ787)", "modes": [{"diameter": "140, 115", "temp": "1160 °C", "holding": "выд. 15-20 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1150 °C", "holding": "выд. 15-20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН38ВТ (ЭИ703)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "115, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "70", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ХН55ВМТКЮ (ЭИ929)", "modes": [{"diameter": "130, 100", "temp": "1180 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}, {"diameter": "85", "temp": "1160 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН56ВМТЮ (ЭП199)", "modes": [{"diameter": "140, 115", "temp": "1180 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95, 75", "temp": "1160 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН58ВМКЮ (ЭП238)", "modes": [{"diameter": "100 ➔ 80", "temp": "1180 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН60ВТ (ЭИ868)", "modes": [{"diameter": "140, 115", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "95, 75", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН62МВКЮ (ЭП708)", "modes": [{"diameter": "100, 85", "temp": "1180 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН65ВМТЮ (ЭИ893)", "modes": [{"diameter": "140, 115", "temp": "1170 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95, 75", "temp": "1150 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН70ВМТЮ (ЭИ617)", "modes": [{"diameter": "140, 115", "temp": "1180 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1160 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН70Ю (ЭИ652)", "modes": [{"diameter": "140, 115", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "95, 75", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН73МБТЮ (ЭИ698)", "modes": [{"diameter": "130, 100", "temp": "1160 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}, {"diameter": "80", "temp": "1140 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН75МБТЮ (ЭИ827)", "modes": [{"diameter": "130, 100", "temp": "1180 °C", "holding": "выд. 30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН77ТЮР (ЭИ437Б)", "modes": [{"diameter": "140, 115", "temp": "1160 °C", "holding": "выд. 25-30 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1140 °C", "holding": "выд. 25-30 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН78Т", "modes": [{"diameter": "150, 75", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "115, 90, 80", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН78Т (ЭИ435)", "modes": [{"diameter": "140, 115", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}, {"diameter": "95, 75", "temp": "1160 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "ХН80ТБЮ (ЭИ607)", "modes": [{"diameter": "140, 115", "temp": "1160 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}, {"diameter": "95", "temp": "1140 °C", "holding": "выд. 20 мин.", "twoEnds": "на 2 конца"}]},
+        {"brand": "ЭИ696", "modes": [{"diameter": "150, 100", "temp": "1080 °C", "holding": "15 мин.", "twoEnds": "—"}]},
+        {"brand": "ЭП164", "modes": [{"diameter": "115", "temp": "1160 °C", "holding": "15 мин.", "twoEnds": "—"}]},
+        {"brand": "ЭП33", "modes": [{"diameter": "150", "temp": "1080 °C", "holding": "15 мин.", "twoEnds": "—"}, {"diameter": "125, 100", "temp": "1080 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ЭП56 (09Х16Н4Б)", "modes": [{"diameter": "140", "temp": "1180 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "120, 95", "temp": "1160 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ЭП567", "modes": [{"diameter": "140", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}, {"diameter": "95", "temp": "1140 °C", "holding": "—", "twoEnds": "—"}]},
+        {"brand": "ЭП570 (ХН60МЮВТ)", "modes": [{"diameter": "140, 115, 95", "temp": "1180 °C", "holding": "—", "twoEnds": "на 2 конца"}]},
+        {"brand": "ЭП637", "modes": [{"diameter": "70, 52...45", "temp": "1150 °C", "holding": "—", "twoEnds": "—"}]}
+    ];
+
+    let currentData = JSON.parse(localStorage.getItem('forgePerfectSyncDB')) || defaultData;
+
+    const tableBody = document.getElementById('tableBody');
+    const searchInput = document.getElementById('searchInput');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const noResults = document.getElementById('noResults');
+    const paramsContainer = document.getElementById('paramsContainer');
+
+    function renderTable() {
+        tableBody.innerHTML = '';
+        currentData.sort((a, b) => a.brand.localeCompare(b.brand));
+
+        currentData.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            
+            let diametersHTML = '';
+            let tempsHTML = '';
+            let holdingsHTML = '';
+            let notesHTML = '';
+            
+            row.modes.forEach(mode => {
+                const hasArrow = mode.diameter.includes('➔') || mode.diameter.includes('—');
+                const displayDiam = (mode.diameter && mode.diameter !== '—' && !hasArrow) ? `⌀ ${mode.diameter}` : mode.diameter;
+                
+                diametersHTML += `<div class="sub-row"><div class="sub-cell diameter">${displayDiam}</div></div>`;
+                tempsHTML += `<div class="sub-row"><div class="sub-cell temp">${mode.temp}</div></div>`;
+                holdingsHTML += `<div class="sub-row"><div class="sub-cell holding">${mode.holding}</div></div>`;
+                notesHTML += `<div class="sub-row"><div class="sub-cell note">${mode.twoEnds}</div></div>`;
+            });
+
+            tr.innerHTML = `
+                <td style="color: #7f8c8d; font-weight: bold; text-align: center;">${index + 1}</td>
+                <td style="font-weight: 600; color: #2c3e50;">${row.brand}</td>
+                <td style="padding: 0;">${diametersHTML}</td>
+                <td style="padding: 0;">${tempsHTML}</td>
+                <td style="padding: 0;">${holdingsHTML}</td>
+                <td style="padding: 0;">${notesHTML}</td>
+                <td class="actions-cell">
+                    <button class="btn btn-edit" onclick="openEditModal(${index})">📝</button>
+                    <button class="btn btn-delete" onclick="deleteEntry(${index})">✕</button>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        });
+        localStorage.setItem('forgePerfectSyncDB', JSON.stringify(currentData));
+    }
+
+    window.exportDatabase = function() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentData, null, 2));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "forge_unified_base.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    };
+
+    window.importDatabase = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (Array.isArray(imported)) {
+                    if (confirm('Вы уверены, что хотите полностью перезаписать текущую таблицу загруженными данными?')) {
+                        currentData = imported;
+                        renderTable();
+                        filterTable();
+                    }
+                } else {
+                    alert('Неверный формат файла! Должен быть массив записей.');
+                }
+            } catch (err) {
+                alert('Ошибка при чтении файла! Проверьте, что это корректный файл JSON.');
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    };
+
+    window.addParamBlock = function(diam = '', temp = '', hold = '—', note = '—') {
+        const div = document.createElement('div');
+        div.className = 'param-block';
+        
+        const noteSelectHTML = `
+            <select class="form-control block-note">
+                <option value="—" ${note === '—' ? 'selected' : ''}>—</option>
+                <option value="на 2 конца" ${note === 'на 2 конца' ? 'selected' : ''}>на 2 конца</option>
+            </select>
+        `;
+
+        div.innerHTML = `
+            <button type="button" class="btn-remove-block" onclick="removeParamBlock(this)">✕</button>
+            <div class="param-grid">
+                <div>
+                    <label style="font-size:11px; color:#777;">Диаметр</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">⌀</span>
+                        <input type="text" class="form-control has-icon block-diameter" placeholder="Напр: 140" value="${diam}">
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:11px; color:#777;">Температура</label>
+                    <input type="text" class="form-control block-temperature" placeholder="Напр: 1180" value="${temp}">
+                </div>
+            </div>
+            <div class="param-grid">
+                <div>
+                    <label style="font-size:11px; color:#777;">Выдержка</label>
+                    <input type="text" class="form-control block-holding" placeholder="Напр: 20 мин." value="${hold}">
+                </div>
+                <div>
+                    <label style="font-size:11px; color:#777;">Примечание</label>
+                    ${noteSelectHTML}
+                </div>
+            </div>
+        `;
+        paramsContainer.appendChild(div);
+    };
+
+    window.removeParamBlock = function(btn) {
+        if (paramsContainer.querySelectorAll('.param-block').length > 1) {
+            btn.parentElement.remove();
+        } else {
+            alert('У марки должен быть прописан хотя бы один рабочий режим!');
+        }
+    };
+
+    window.openEditModal = function(index) {
+        const row = currentData[index];
+        document.getElementById('modalTitle').innerText = "📝 Настройка режимов ковки";
+        document.getElementById('editRowIndex').value = index;
+        document.getElementById('metalBrand').value = row.brand;
+        
+        paramsContainer.innerHTML = '';
+        row.modes.forEach(mode => {
+            const cleanTemp = mode.temp.replace(' °C', '');
+            addParamBlock(mode.diameter, cleanTemp, mode.holding, mode.twoEnds);
+        });
+        
+        modalOverlay.style.display = 'flex';
+    };
+
+    window.openAddModal = function() {
+        document.getElementById('modalTitle').innerText = "➕ Добавить новую марку";
+        document.getElementById('editRowIndex').value = '-1';
+        document.getElementById('metalBrand').value = '';
+        
+        paramsContainer.innerHTML = ''; 
+        addParamBlock('', '', '—', '—'); 
+        modalOverlay.style.display = 'flex';
+    };
+
+    window.closeModal = function() {
+        modalOverlay.style.display = 'none';
+    };
+
+    window.saveData = function() {
+        const index = parseInt(document.getElementById('editRowIndex').value);
+        const brand = document.getElementById('metalBrand').value.trim();
+
+        if (!brand) {
+            alert('Пожалуйста, укажите марку металла!');
+            return;
+        }
+
+        const blockElements = paramsContainer.querySelectorAll('.param-block');
+        const modes = [];
+
+        blockElements.forEach(el => {
+            const diameter = el.querySelector('.block-diameter').value.trim() || '—';
+            let temp = el.querySelector('.block-temperature').value.trim();
+            const holding = el.querySelector('.block-holding').value.trim() || '—';
+            const twoEnds = el.querySelector('.block-note').value;
+            
+            if (temp && !temp.includes('°C') && !temp.includes('интервал')) {
+                temp = `${temp} °C`;
+            } else if (!temp) {
+                temp = '—';
+            }
+            modes.push({ diameter, temp, holding, twoEnds });
+        });
+
+        const rowData = { brand, modes };
+
+        if (index === -1) {
+            currentData.push(rowData);
+        } else {
+            currentData[index] = rowData;
+        }
+
+        renderTable();
+        closeModal();
+        filterTable();
+    };
+
+    window.deleteEntry = function(index) {
+        if (confirm(`Удалить марку ${currentData[index].brand} со всеми привязанными размерами?`)) {
+            currentData.splice(index, 1);
+            renderTable();
+            filterTable();
+        }
+    };
+
+    function filterTable() {
+        const query = searchInput.value.toLowerCase().trim();
+        const rows = tableBody.querySelectorAll('tr');
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+            const text = row.textContent.toLowerCase();
+            if (text.includes(query)) {
+                row.style.display = '';
+                visibleCount++;
+                row.querySelector('td').textContent = visibleCount;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        noResults.style.display = visibleCount > 0 ? 'none' : 'block';
+    }
+
+    modalOverlay.addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    searchInput.addEventListener('input', filterTable);
+    renderTable();
+</script>
+
+</body>
+</html>
